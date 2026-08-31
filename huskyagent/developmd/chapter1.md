@@ -118,8 +118,9 @@ Phase 1 结束时，`huskyagent/` 应有如下结构（可在此阶段创建）�
 
 ```
 huskyagent/
-├── chapter1.md                 # 本文档
-├── DEVELOPMENT_GUIDE.md
+├── developmd/
+│   ├── chapter1.md             # 本文档
+│   └── DEVELOPMENT_GUIDE.md
 ├── README.md
 ├── pyproject.toml
 ├── .env.example
@@ -373,10 +374,10 @@ Phase 1 完成后，阅读 [DEVELOPMENT_GUIDE.md — Phase 2](./DEVELOPMENT_GUID
 | 资料 | 路径 |
 | --- | --- |
 | 开发总指南 | [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md) |
-| ai-agent-book 第 1 章 | `../ai-agent-book/book/chapter1.md` |
-| 上下文消融实验 | `../ai-agent-book/chapter1/context/` |
-| pi Agent 循环 | `../pi/packages/agent/src/agent-loop.ts` |
-| pi Agent 文档 | `../pi/packages/agent/README.md` |
+| ai-agent-book 第 1 章 | `../../ai-agent-book/book/chapter1.md` |
+| 上下文消融实验 | `../../ai-agent-book/chapter1/context/` |
+| pi Agent 循环 | `../../pi/packages/agent/src/agent-loop.ts` |
+| pi Agent 文档 | `../../pi/packages/agent/README.md` |
 
 ---
 

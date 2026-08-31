@@ -6,8 +6,8 @@
 
 | 文档 | 说明 |
 | --- | --- |
-| [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md) | **主文档**：分阶段学习路径、参考代码对照、里程碑与验收标准 |
-| [chapter1.md](./chapter1.md) | **Phase 1 专项**：最小 ReAct 循环（无工具）的任务说明、分日计划与验收标准 |
+| [DEVELOPMENT_GUIDE.md](./developmd/DEVELOPMENT_GUIDE.md) | **主文档**：分阶段学习路径、参考代码对照、里程碑与验收标准 |
+| [chapter1.md](./developmd/chapter1.md) | **Phase 1 专项**：最小 ReAct 循环（无工具）的任务说明、分日计划与验收标准 |
 
 ## 参考资源（本仓库 submodule）
 
@@ -19,7 +19,7 @@
 
 ## 建议起点
 
-1. 阅读 [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md) 的 **Phase 0–1** 和 [chapter1.md](./chapter1.md)
+1. 阅读 [DEVELOPMENT_GUIDE.md](./developmd/DEVELOPMENT_GUIDE.md) 的 **Phase 0–1** 和 [chapter1.md](./developmd/chapter1.md)
 2. 配置 `.env`（从 `.env.example` 复制），然后跑 Phase 1：
 
 ```bash
@@ -32,4 +32,4 @@ uv run python -m huskyagent   # 交互模式
 ```
 
 3. 对照 `pi/packages/agent/src/agent-loop.ts` 理解核心循环
-4. Phase 1 验收通过后，再按 [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md) 进入 Phase 2
+4. Phase 1 验收通过后，再按 [DEVELOPMENT_GUIDE.md](./developmd/DEVELOPMENT_GUIDE.md) 进入 Phase 2

@@ -178,7 +178,9 @@ mkdir -p src/huskyagent/{tools,providers} tests docs
 
 ```
 huskyagent/
-├── DEVELOPMENT_GUIDE.md      # 本文档
+├── developmd/
+│   ├── DEVELOPMENT_GUIDE.md  # 本文档
+│   └── chapter1.md
 ├── README.md
 ├── pyproject.toml            # 或 package.json（若选 TypeScript）
 ├── .env.example

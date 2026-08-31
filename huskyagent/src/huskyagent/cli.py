@@ -1,0 +1,84 @@
+"""最小交互 CLI。不直接改 messages，只调用 ChatAgent.chat / reset。"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from huskyagent.agent import ChatAgent
+from huskyagent.call_log import CallLog
+from huskyagent.providers.openai_compat import OpenAICompatProvider
+
+
+def main(argv: list[str] | None = None) -> int:
+    load_dotenv()
+    parser = argparse.ArgumentParser(description="HuskyAgent Phase 1：最小对话循环")
+    parser.add_argument("-p", "--prompt", help="非交互：问一次后退出")
+    parser.add_argument("--model", help="覆盖 DEFAULT_MODEL")
+    parser.add_argument("--no-log", action="store_true", help="不写入 calls/*.json")
+    args = parser.parse_args(argv)
+
+    try:
+        provider = OpenAICompatProvider.from_env(model=args.model)
+    except RuntimeError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+
+    call_log = None if args.no_log else CallLog(Path.cwd() / "calls")
+    agent = ChatAgent(provider, call_log=call_log)
+
+    print(f"huskyagent · {provider.model} · /quit 退出")
+    if call_log is not None:
+        print(f"call log: {call_log.relpath}")
+
+    if args.prompt is not None:
+        return _run_turn(agent, args.prompt)
+
+    while True:
+        try:
+            user_input = input("you> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return 0
+        if not user_input:
+            continue
+        if user_input in {"/quit", "/exit", "exit"}:
+            return 0
+        if user_input == "/reset":
+            agent.reset()
+            print("reset> messages cleared")
+            continue
+        if user_input == "/help":
+            print("/reset  清空上文\n/quit   退出")
+            continue
+        code = _run_turn(agent, user_input)
+        if code != 0:
+            return code
+    return 0
+
+
+def _run_turn(agent: ChatAgent, user_input: str) -> int:
+    print("husky> ", end="", flush=True)
+    for event in agent.chat(user_input):
+        if event.type == "text_delta":
+            print(event.delta, end="", flush=True)
+        elif event.type == "error":
+            print(f"\nerror> {event.error}", file=sys.stderr)
+            _print_call_line(agent)
+            return 1
+    print()
+    _print_call_line(agent)
+    return 0
+
+
+def _print_call_line(agent: ChatAgent) -> None:
+    if agent.call_log is None or agent.last_call_id is None:
+        return
+    print(f"call> {agent.last_call_id}  {agent.call_log.relpath}")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

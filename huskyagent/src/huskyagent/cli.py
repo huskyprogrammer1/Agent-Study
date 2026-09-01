@@ -1,4 +1,4 @@
-"""最小交互 CLI。不直接改 messages，只调用 ChatAgent.chat / reset。"""
+"""交互 CLI。不直接改 messages，只调用 Agent.chat / reset。"""
 
 from __future__ import annotations
 
@@ -8,16 +8,18 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from huskyagent.agent import ChatAgent
+from huskyagent.agent import Agent
 from huskyagent.call_log import CallLog
 from huskyagent.providers.openai_compat import OpenAICompatProvider
+from huskyagent.tools.registry import ToolRegistry
 
 
 def main(argv: list[str] | None = None) -> int:
     load_dotenv()
-    parser = argparse.ArgumentParser(description="HuskyAgent Phase 1：最小对话循环")
+    parser = argparse.ArgumentParser(description="HuskyAgent Phase 2：工具循环")
     parser.add_argument("-p", "--prompt", help="非交互：问一次后退出")
     parser.add_argument("--model", help="覆盖 DEFAULT_MODEL")
+    parser.add_argument("--workdir", help="工具工作目录，默认当前目录")
     parser.add_argument("--no-log", action="store_true", help="不写入 calls/*.json")
     args = parser.parse_args(argv)
 
@@ -27,10 +29,11 @@ def main(argv: list[str] | None = None) -> int:
         print(exc, file=sys.stderr)
         return 1
 
+    workdir = Path(args.workdir).resolve() if args.workdir else Path.cwd()
     call_log = None if args.no_log else CallLog(Path.cwd() / "calls")
-    agent = ChatAgent(provider, call_log=call_log)
+    agent = Agent(provider, tools=ToolRegistry(workdir), call_log=call_log)
 
-    print(f"huskyagent · {provider.model} · /quit 退出")
+    print(f"huskyagent · {provider.model} · {workdir} · /quit 退出")
     if call_log is not None:
         print(f"call log: {call_log.relpath}")
 
@@ -60,11 +63,17 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _run_turn(agent: ChatAgent, user_input: str) -> int:
+def _run_turn(agent: Agent, user_input: str) -> int:
     print("husky> ", end="", flush=True)
     for event in agent.chat(user_input):
         if event.type == "text_delta":
             print(event.delta, end="", flush=True)
+        elif event.type == "tool_execution_start":
+            print(f"\ntool> {event.name}", flush=True)
+        elif event.type == "tool_execution_complete":
+            status = "error" if event.error else "ok"
+            print(f"tool> {event.name} {status}  {event.content}", flush=True)
+            print("husky> ", end="", flush=True)
         elif event.type == "error":
             print(f"\nerror> {event.error}", file=sys.stderr)
             _print_call_line(agent)
@@ -74,7 +83,7 @@ def _run_turn(agent: ChatAgent, user_input: str) -> int:
     return 0
 
 
-def _print_call_line(agent: ChatAgent) -> None:
+def _print_call_line(agent: Agent) -> None:
     if agent.call_log is None or agent.last_call_id is None:
         return
     print(f"call> {agent.last_call_id}  {agent.call_log.relpath}")

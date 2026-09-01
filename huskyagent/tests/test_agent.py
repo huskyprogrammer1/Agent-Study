@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
-from huskyagent.agent import ChatAgent, DEFAULT_SYSTEM_PROMPT
+from huskyagent.agent import Agent, ChatAgent, DEFAULT_SYSTEM_PROMPT
 from huskyagent.call_log import CallLog
-from huskyagent.messages import assistant_message, build_llm_payload, user_message
+from huskyagent.messages import (
+    assistant_message,
+    build_llm_payload,
+    tool_message,
+    user_message,
+)
 from huskyagent.providers.base import StreamEvent
 from huskyagent.providers.openai_compat import OpenAICompatProvider
+from huskyagent.tools.registry import ToolRegistry
 
 
 class MockProvider:
@@ -15,7 +21,7 @@ class MockProvider:
         self.calls: list[tuple[str, list]] = []
         self._index = 0
 
-    def stream(self, messages, system):
+    def stream(self, messages, system, tools=None):
         self.calls.append((system, [dict(m) for m in messages]))
         text = self.replies[self._index]
         self._index += 1
@@ -103,7 +109,7 @@ def test_from_env_uses_deepseek_key(monkeypatch):
 
 def test_error_does_not_append_assistant():
     class ErrorProvider:
-        def stream(self, messages, system):
+        def stream(self, messages, system, tools=None):
             yield StreamEvent(type="error", error="boom")
 
     agent = ChatAgent(ErrorProvider())
@@ -122,3 +128,115 @@ def test_call_log_records_request_and_response(tmp_path):
     assert '"content": "hi"' in data
     assert '"content": "你好"' in data
     assert agent.last_call_id == 1
+
+
+def test_build_llm_payload_includes_tool_calls():
+    payload = build_llm_payload(
+        "sys",
+        [
+            user_message("read it"),
+            assistant_message(
+                "ok",
+                tool_calls=[{"id": "c1", "name": "read", "arguments": '{"path": "a.txt"}'}],
+            ),
+            tool_message("c1", '{"success": true}'),
+        ],
+    )
+    assert payload[0] == {"role": "system", "content": "sys"}
+    assert payload[1]["role"] == "user"
+    assert payload[2]["tool_calls"] == [
+        {
+            "id": "c1",
+            "type": "function",
+            "function": {"name": "read", "arguments": '{"path": "a.txt"}'},
+        }
+    ]
+    assert payload[3] == {"role": "tool", "tool_call_id": "c1", "content": '{"success": true}'}
+    assert all("timestamp" not in item for item in payload)
+
+
+class ScriptedToolProvider:
+    def __init__(self, rounds: list[tuple[str, list]]) -> None:
+        self.rounds = rounds
+        self.calls: list[tuple] = []
+        self._index = 0
+
+    def stream(self, messages, system, tools=None):
+        self.calls.append((system, [dict(m) for m in messages], tools))
+        text, tool_calls = self.rounds[self._index]
+        self._index += 1
+        if text:
+            yield StreamEvent(type="text_delta", delta=text)
+        yield StreamEvent(type="done", content=text, tool_calls=tuple(tool_calls))
+
+
+def test_tool_loop_appends_tool_messages(tmp_path):
+    (tmp_path / "a.txt").write_text("hello\n", encoding="utf-8")
+    provider = ScriptedToolProvider(
+        [
+            (
+                "reading",
+                [{"id": "c1", "name": "read", "arguments": '{"path": "a.txt"}'}],
+            ),
+            ("done", []),
+        ]
+    )
+    agent = Agent(provider, tools=ToolRegistry(tmp_path))
+    events = list(agent.chat("read a.txt"))
+    assert [m["role"] for m in agent.messages] == ["user", "assistant", "tool", "assistant"]
+    assert agent.messages[1]["tool_calls"][0]["name"] == "read"
+    assert agent.messages[2]["tool_call_id"] == "c1"
+    assert "hello" in agent.messages[2]["content"]
+    assert agent.messages[3]["content"] == "done"
+    types = [event.type for event in events]
+    assert "tool_execution_start" in types
+    assert "tool_execution_complete" in types
+    second_messages = provider.calls[1][1]
+    assert [m["role"] for m in second_messages] == ["user", "assistant", "tool"]
+
+
+def test_tool_error_is_appended_not_raised(tmp_path):
+    provider = ScriptedToolProvider(
+        [
+            (
+                "",
+                [{"id": "c1", "name": "read", "arguments": '{"path": "missing.txt"}'}],
+            ),
+            ("sorry", []),
+        ]
+    )
+    agent = Agent(provider, tools=ToolRegistry(tmp_path))
+    list(agent.chat("read missing"))
+    assert [m["role"] for m in agent.messages] == ["user", "assistant", "tool", "assistant"]
+    assert "not found" in agent.messages[2]["content"].lower()
+    assert agent.messages[3]["content"] == "sorry"
+
+
+def test_invalid_tool_arguments_are_returned(tmp_path):
+    provider = ScriptedToolProvider(
+        [
+            ("", [{"id": "c1", "name": "read", "arguments": "{not json"}]),
+            ("fixed", []),
+        ]
+    )
+    agent = Agent(provider, tools=ToolRegistry(tmp_path))
+    list(agent.chat("read"))
+    assert "Invalid JSON" in agent.messages[2]["content"]
+    assert agent.messages[3]["content"] == "fixed"
+
+
+def test_max_iterations_stops(tmp_path):
+    provider = ScriptedToolProvider(
+        [
+            ("", [{"id": f"c{i}", "name": "read", "arguments": '{"path": "nope.txt"}'}])
+            for i in range(5)
+        ]
+    )
+    agent = Agent(provider, tools=ToolRegistry(tmp_path), max_iterations=3)
+    events = list(agent.chat("loop"))
+    assert any(event.type == "error" and "max_iterations" in event.error for event in events)
+    assert provider._index == 3
+    roles = [m["role"] for m in agent.messages]
+    assert roles[0] == "user"
+    assert roles.count("assistant") == 3
+    assert roles.count("tool") == 3

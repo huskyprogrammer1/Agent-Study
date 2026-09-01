@@ -3,17 +3,28 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterator, Literal, Protocol
+from typing import Any, Iterator, Literal, Protocol
 
-from huskyagent.messages import Message
+from huskyagent.messages import Message, ToolCall
 
 
 @dataclass(frozen=True)
 class StreamEvent:
-    type: Literal["text_delta", "done", "error"]
+    type: Literal[
+        "text_delta",
+        "tool_call",
+        "tool_execution_start",
+        "tool_execution_complete",
+        "done",
+        "error",
+    ]
     delta: str = ""
     content: str = ""
     error: str = ""
+    tool_calls: tuple[ToolCall, ...] = ()
+    tool_call_id: str = ""
+    name: str = ""
+    arguments: str = ""
 
 
 class LLMProvider(Protocol):
@@ -21,6 +32,7 @@ class LLMProvider(Protocol):
         self,
         messages: list[Message],
         system: str,
+        tools: list[dict[str, Any]] | None = None,
     ) -> Iterator[StreamEvent]:
-        """yield text_delta / done / error。调用方传入完整轨迹，由 Provider 拼上 system。"""
+        """yield text_delta / tool_call / done / error。tools 为 OpenAI function schema。"""
         ...

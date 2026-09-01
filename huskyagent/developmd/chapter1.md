@@ -361,11 +361,11 @@ python main.py --mode interactive
 
 ## 十、Phase 1 完成后的下一步
 
-Phase 1 完成后，阅读 [DEVELOPMENT_GUIDE.md — Phase 2](./DEVELOPMENT_GUIDE.md#phase-2工具系统--第一个-coding-agent1-2-周)：
+Phase 1 完成后，进入 **[chapter2.md](./chapter2.md)**（总指南摘要见 [Phase 2](./DEVELOPMENT_GUIDE.md#phase-2工具系统--第一个-coding-agent1-2-周)）：
 
 - 在 `agent.py` 加入 `while decision.has_tool_calls` 循环
-- 实现 `tools/read.py`、`tools/write.py`、`tools/bash.py`
-- 对照 `ai-agent-book/chapter5/coding-agent/` 完整实现
+- 实现 `tools/read.py`、`tools/write.py`、`tools/edit.py`、`tools/bash.py`
+- 对照 `ai-agent-book/chapter5/coding-agent/` 的 `run()` / `_run_openai_iteration`，不要抄 16 个工具
 
 ---
 
@@ -374,6 +374,7 @@ Phase 1 完成后，阅读 [DEVELOPMENT_GUIDE.md — Phase 2](./DEVELOPMENT_GUID
 | 资料 | 路径 |
 | --- | --- |
 | 开发总指南 | [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md) |
+| Phase 2 | [chapter2.md](./chapter2.md) |
 | ai-agent-book 第 1 章 | `../../ai-agent-book/book/chapter1.md` |
 | 上下文消融实验 | `../../ai-agent-book/chapter1/context/` |
 | pi Agent 循环 | `../../pi/packages/agent/src/agent-loop.ts` |

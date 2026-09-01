@@ -180,7 +180,8 @@ mkdir -p src/huskyagent/{tools,providers} tests docs
 huskyagent/
 ├── developmd/
 │   ├── DEVELOPMENT_GUIDE.md  # 本文档
-│   └── chapter1.md
+│   ├── chapter1.md
+│   └── chapter2.md
 ├── README.md
 ├── pyproject.toml            # 或 package.json（若选 TypeScript）
 ├── .env.example
@@ -251,6 +252,8 @@ while True:
 ---
 
 ### Phase 2：工具系统 + 第一个 Coding Agent（1–2 周）
+
+> 详细任务说明见 **[chapter2.md](./chapter2.md)**（从 Phase 1 代码改什么、模块清单、分日计划、验收标准）。
 
 **目标**：Agent 能读文件、写文件、执行 shell，完成简单编码任务。
 
@@ -550,6 +553,8 @@ huskyagent/src/huskyagent/
 
 | 资源 | 路径 |
 | --- | --- |
+| Phase 1 专项 | [chapter1.md](./chapter1.md) |
+| Phase 2 专项 | [chapter2.md](./chapter2.md) |
 | 学习建议 | `ai-agent-book/docs/zh-CN/LEARNING.md` |
 | 第 1 章实验 | `ai-agent-book/chapter1/context/` |
 | Coding Agent 参考实现 | `ai-agent-book/chapter5/coding-agent/` |
@@ -560,4 +565,4 @@ huskyagent/src/huskyagent/
 
 ---
 
-*最后更新：2026-08-27 · 随 HuskyAgent 开发进度可回改本文档*
+*最后更新：2026-08-31 · 随 HuskyAgent 开发进度可回改本文档*

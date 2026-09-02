@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from huskyagent.context.truncate import truncate_head
 from huskyagent.tools.base import BaseTool
 
 DEFAULT_LIMIT = 2000
@@ -80,10 +81,17 @@ def _read_text(file_path: Path, start: int, limit: int) -> dict[str, Any]:
         formatted.append(f"{i}|{content}")
 
     end_line = start + len(selected) - 1 if selected else start - 1
-    return {
+    content = "\n".join(formatted)
+    truncated = truncate_head(content)
+    result: dict[str, Any] = {
         "path": str(file_path),
         "total_lines": total,
         "start_line": start if selected else None,
         "end_line": end_line if selected else None,
-        "content": "\n".join(formatted),
+        "content": truncated.text,
     }
+    if truncated.truncated:
+        result["truncated"] = True
+        result["original_chars"] = truncated.original_chars
+        result["original_lines"] = truncated.original_lines
+    return result

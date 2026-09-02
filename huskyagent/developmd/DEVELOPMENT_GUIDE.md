@@ -181,7 +181,8 @@ huskyagent/
 ├── developmd/
 │   ├── DEVELOPMENT_GUIDE.md  # 本文档
 │   ├── chapter1.md
-│   └── chapter2.md
+│   ├── chapter2.md
+│   └── chapter3.md
 ├── README.md
 ├── pyproject.toml            # 或 package.json（若选 TypeScript）
 ├── .env.example
@@ -304,6 +305,8 @@ LLM 返回 tool_calls
 ---
 
 ### Phase 3：上下文工程（1 周）
+
+> 详细任务说明见 **[chapter3.md](./chapter3.md)**（从 Phase 2 代码改什么、KV Cache 约束、窗口化压缩、验收标准）。
 
 **目标**：让 Agent 在长任务中保持稳定，这是**全书最关键**的一章。
 
@@ -555,6 +558,7 @@ huskyagent/src/huskyagent/
 | --- | --- |
 | Phase 1 专项 | [chapter1.md](./chapter1.md) |
 | Phase 2 专项 | [chapter2.md](./chapter2.md) |
+| Phase 3 专项 | [chapter3.md](./chapter3.md) |
 | 学习建议 | `ai-agent-book/docs/zh-CN/LEARNING.md` |
 | 第 1 章实验 | `ai-agent-book/chapter1/context/` |
 | Coding Agent 参考实现 | `ai-agent-book/chapter5/coding-agent/` |
@@ -565,4 +569,4 @@ huskyagent/src/huskyagent/
 
 ---
 
-*最后更新：2026-08-31 · 随 HuskyAgent 开发进度可回改本文档*
+*最后更新：2026-09-01 · 随 HuskyAgent 开发进度可回改本文档*

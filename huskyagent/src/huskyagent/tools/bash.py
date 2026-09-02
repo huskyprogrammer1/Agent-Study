@@ -5,9 +5,9 @@ from __future__ import annotations
 import subprocess
 from typing import Any
 
+from huskyagent.context.truncate import truncate_tail
 from huskyagent.tools.base import BaseTool
 
-MAX_OUTPUT_CHARS = 30_000
 DEFAULT_TIMEOUT_SEC = 30
 
 
@@ -61,20 +61,16 @@ class BashTool(BaseTool):
                 "command": command,
             }
 
-        stdout = _truncate(completed.stdout)
-        stderr = _truncate(completed.stderr)
+        stdout = truncate_tail(completed.stdout)
+        stderr = truncate_tail(completed.stderr)
         result: dict[str, Any] = {
             "command": command,
             "exit_code": completed.returncode,
-            "stdout": stdout,
-            "stderr": stderr,
+            "stdout": stdout.text,
+            "stderr": stderr.text,
         }
+        if stdout.truncated or stderr.truncated:
+            result["truncated"] = True
         if completed.returncode != 0:
             result["error"] = f"Command exited with code {completed.returncode}"
         return result
-
-
-def _truncate(text: str) -> str:
-    if len(text) <= MAX_OUTPUT_CHARS:
-        return text
-    return text[:MAX_OUTPUT_CHARS] + f"\n... (output truncated, {len(text)} total characters)"

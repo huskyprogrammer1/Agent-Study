@@ -511,11 +511,11 @@ python quickstart.py
 
 ## 十、Phase 2 完成后的下一步
 
-阅读 [DEVELOPMENT_GUIDE.md — Phase 3](./DEVELOPMENT_GUIDE.md#phase-3上下文工程1-周) 与第 2 章正文：
+进入 **[chapter3.md](./chapter3.md)**（总指南摘要见 [Phase 3](./DEVELOPMENT_GUIDE.md#phase-3上下文工程1-周)）：
 
-- `context/system_hints.py`：时间、工作目录、工具调用计数
-- `context/compaction.py`：超长轨迹摘要
-- 工具输出截断（对齐 pi `truncate.ts`）
+- `context/hints.py`：时间、工作目录、工具调用计数（注入末尾，不改 system）
+- `context/compaction.py`：窗口化压缩旧 tool 结果
+- `context/truncate.py`：统一工具输出截断（对齐 pi `truncate.ts`）
 - **不要**在 Phase 2 提前做这些；先让 4 个工具 + while 稳定
 
 ---
@@ -526,6 +526,7 @@ python quickstart.py
 | --- | --- |
 | 开发总指南 | [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md) |
 | Phase 1 | [chapter1.md](./chapter1.md) |
+| Phase 3 | [chapter3.md](./chapter3.md) |
 | 第 4 章 工具 | `../../ai-agent-book/book/chapter4.md` |
 | 第 5 章 Coding Agent | `../../ai-agent-book/book/chapter5.md` |
 | chapter5 实现 | `../../ai-agent-book/chapter5/coding-agent/` |

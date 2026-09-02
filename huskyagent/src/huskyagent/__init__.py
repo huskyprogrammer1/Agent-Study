@@ -1,7 +1,8 @@
-"""HuskyAgent Phase 2: ReAct 循环 + 工具。"""
+"""HuskyAgent Phase 3: ReAct 循环 + 工具 + 上下文工程。"""
 
 from huskyagent.agent import Agent, ChatAgent, DEFAULT_SYSTEM_PROMPT
 from huskyagent.call_log import CallLog
+from huskyagent.context import SystemHints, SystemState, WindowedCompactor, is_system_hint
 from huskyagent.messages import (
     AssistantMessage,
     Message,
@@ -23,11 +24,15 @@ __all__ = [
     "DEFAULT_SYSTEM_PROMPT",
     "AssistantMessage",
     "Message",
+    "SystemHints",
+    "SystemState",
     "ToolCall",
     "ToolMessage",
     "UserMessage",
+    "WindowedCompactor",
     "assistant_message",
     "build_llm_payload",
+    "is_system_hint",
     "tool_message",
     "user_message",
     "LLMProvider",

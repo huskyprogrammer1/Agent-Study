@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from huskyagent.agent import Agent, ChatAgent, DEFAULT_SYSTEM_PROMPT
 from huskyagent.call_log import CallLog
+from huskyagent.context import is_system_hint
 from huskyagent.messages import (
     assistant_message,
     build_llm_payload,
@@ -70,7 +71,11 @@ def test_reset_clears_history():
     assert agent.messages
     agent.reset()
     assert agent.messages == []
-    assert agent.context() == [{"role": "system", "content": DEFAULT_SYSTEM_PROMPT}]
+    payload = agent.context()
+    assert payload[0] == {"role": "system", "content": DEFAULT_SYSTEM_PROMPT}
+    assert payload[-1]["role"] == "user"
+    assert is_system_hint(payload[-1]["content"])
+    assert agent.hints.state.tool_call_counts == {}
 
 
 def test_second_turn_includes_first_turn():
@@ -81,14 +86,23 @@ def test_second_turn_includes_first_turn():
 
     second_system, second_messages = provider.calls[1]
     assert second_system == DEFAULT_SYSTEM_PROMPT
-    assert [m["role"] for m in second_messages] == ["user", "assistant", "user"]
+    assert [m["role"] for m in second_messages] == ["user", "assistant", "user", "user"]
     assert second_messages[0]["content"] == "第一轮问题"
     assert second_messages[1]["content"] == "第一轮回答"
     assert second_messages[2]["content"] == "第二轮问题"
+    assert is_system_hint(second_messages[3]["content"])
 
     payload = agent.context()
     assert payload[0]["role"] == "system"
-    assert [item["role"] for item in payload] == ["system", "user", "assistant", "user", "assistant"]
+    assert [item["role"] for item in payload] == [
+        "system",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+    ]
+    assert is_system_hint(payload[-1]["content"])
 
 
 def test_from_env_uses_deepseek_key(monkeypatch):
@@ -192,7 +206,8 @@ def test_tool_loop_appends_tool_messages(tmp_path):
     assert "tool_execution_start" in types
     assert "tool_execution_complete" in types
     second_messages = provider.calls[1][1]
-    assert [m["role"] for m in second_messages] == ["user", "assistant", "tool"]
+    assert [m["role"] for m in second_messages] == ["user", "assistant", "tool", "user"]
+    assert is_system_hint(second_messages[-1]["content"])
 
 
 def test_tool_error_is_appended_not_raised(tmp_path):

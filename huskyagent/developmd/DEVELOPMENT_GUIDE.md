@@ -182,7 +182,8 @@ huskyagent/
 │   ├── DEVELOPMENT_GUIDE.md  # 本文档
 │   ├── chapter1.md
 │   ├── chapter2.md
-│   └── chapter3.md
+│   ├── chapter3.md
+│   └── chapter4.md
 ├── README.md
 ├── pyproject.toml            # 或 package.json（若选 TypeScript）
 ├── .env.example
@@ -343,6 +344,8 @@ LLM 返回 tool_calls
 ---
 
 ### Phase 4：Harness 加固（1–2 周）
+
+> 详细任务说明见 **[chapter4.md](./chapter4.md)**（从 Phase 3 代码改什么、钩子/并行/取消、验收标准）。
 
 **目标**：从「能跑」到「敢用」——权限、并行、取消、错误恢复。
 
@@ -559,6 +562,7 @@ huskyagent/src/huskyagent/
 | Phase 1 专项 | [chapter1.md](./chapter1.md) |
 | Phase 2 专项 | [chapter2.md](./chapter2.md) |
 | Phase 3 专项 | [chapter3.md](./chapter3.md) |
+| Phase 4 专项 | [chapter4.md](./chapter4.md) |
 | 学习建议 | `ai-agent-book/docs/zh-CN/LEARNING.md` |
 | 第 1 章实验 | `ai-agent-book/chapter1/context/` |
 | Coding Agent 参考实现 | `ai-agent-book/chapter5/coding-agent/` |
@@ -569,4 +573,4 @@ huskyagent/src/huskyagent/
 
 ---
 
-*最后更新：2026-09-01 · 随 HuskyAgent 开发进度可回改本文档*
+*最后更新：2026-09-03 · 随 HuskyAgent 开发进度可回改本文档*

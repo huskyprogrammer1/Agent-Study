@@ -11,6 +11,7 @@ from huskyagent.tools.base import BaseTool
 
 class WriteTool(BaseTool):
     name = "write"
+    execution_mode = "sequential"
     description = (
         "Write (overwrite) a text file in the workspace. Creates parent directories. "
         "Use this to create a new file or replace a file entirely. Prefer edit for "
@@ -32,7 +33,7 @@ class WriteTool(BaseTool):
         "additionalProperties": False,
     }
 
-    def _execute_impl(self, params: dict[str, Any]) -> dict[str, Any]:
+    def _execute_impl(self, params: dict[str, Any], abort=None) -> dict[str, Any]:
         file_path = self.resolve_path(params["path"])
         content = params["content"]
         if not isinstance(content, str):

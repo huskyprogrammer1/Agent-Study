@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from huskyagent.abort import AbortFlag
 from huskyagent.tools.base import BaseTool, ToolResult
 from huskyagent.tools.bash import BashTool
 from huskyagent.tools.edit import EditTool
@@ -37,8 +38,13 @@ class ToolRegistry:
     def openai_schemas(self) -> list[dict[str, Any]]:
         return [tool.openai_schema() for tool in self._tools.values()]
 
-    def execute(self, name: str, params: dict[str, Any]) -> ToolResult:
+    def execute(
+        self,
+        name: str,
+        params: dict[str, Any],
+        abort: AbortFlag | None = None,
+    ) -> ToolResult:
         tool = self._tools.get(name)
         if tool is None:
             return ToolResult(success=False, data={}, error=f"Unknown tool: {name}")
-        return tool.execute(params)
+        return tool.execute(params, abort=abort)

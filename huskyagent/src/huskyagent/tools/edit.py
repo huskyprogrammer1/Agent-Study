@@ -10,6 +10,7 @@ from huskyagent.tools.write import python_syntax_check
 
 class EditTool(BaseTool):
     name = "edit"
+    execution_mode = "sequential"
     description = (
         "Replace exact text in an existing file. You must read the file first. "
         "old_string must match exactly, including whitespace. If it appears more "
@@ -40,7 +41,7 @@ class EditTool(BaseTool):
         "additionalProperties": False,
     }
 
-    def _execute_impl(self, params: dict[str, Any]) -> dict[str, Any]:
+    def _execute_impl(self, params: dict[str, Any], abort=None) -> dict[str, Any]:
         file_path = self.resolve_path(params["path"])
         old_string = params["old_string"]
         new_string = params["new_string"]

@@ -205,3 +205,10 @@ def test_bash_nonzero_is_error(tmp_path):
     assert result.success is False
     assert result.data["exit_code"] == 7
     assert "7" in result.error
+
+
+def test_bash_timeout(tmp_path):
+    registry = ToolRegistry(workdir=tmp_path)
+    result = registry.execute("bash", {"command": "sleep 5", "timeout_sec": 0.3})
+    assert result.success is False
+    assert "timed out" in result.error.lower()

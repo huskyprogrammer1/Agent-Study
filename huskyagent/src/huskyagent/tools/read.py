@@ -41,7 +41,7 @@ class ReadTool(BaseTool):
         "additionalProperties": False,
     }
 
-    def _execute_impl(self, params: dict[str, Any]) -> dict[str, Any]:
+    def _execute_impl(self, params: dict[str, Any], abort=None) -> dict[str, Any]:
         file_path = self.resolve_path(params["path"])
         if not file_path.exists():
             return {"error": f"File not found: {file_path}"}

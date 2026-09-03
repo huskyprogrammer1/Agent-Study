@@ -5,7 +5,10 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
+
+from huskyagent.abort import AbortFlag
+from huskyagent.sandbox.policy import assert_in_workdir
 
 
 @dataclass
@@ -27,15 +30,16 @@ class BaseTool(ABC):
     name: str
     description: str
     parameters: dict[str, Any]
+    execution_mode: Literal["parallel", "sequential"] = "parallel"
 
     def __init__(self, workdir: Path | str) -> None:
-        self.workdir = Path(workdir)
+        self.workdir = Path(workdir).expanduser().resolve()
 
     def resolve_path(self, path: str) -> Path:
         raw = Path(path).expanduser()
         if not raw.is_absolute():
             raw = self.workdir / raw
-        return raw.resolve()
+        return assert_in_workdir(raw, self.workdir)
 
     def openai_schema(self) -> dict[str, Any]:
         return {
@@ -47,9 +51,9 @@ class BaseTool(ABC):
             },
         }
 
-    def execute(self, params: dict[str, Any]) -> ToolResult:
+    def execute(self, params: dict[str, Any], abort: AbortFlag | None = None) -> ToolResult:
         try:
-            data = self._execute_impl(params)
+            data = self._execute_impl(params, abort)
         except Exception as exc:
             return ToolResult(success=False, data={}, error=str(exc))
         error = data.get("error")
@@ -58,6 +62,10 @@ class BaseTool(ABC):
         return ToolResult(success=True, data=data)
 
     @abstractmethod
-    def _execute_impl(self, params: dict[str, Any]) -> dict[str, Any]:
+    def _execute_impl(
+        self,
+        params: dict[str, Any],
+        abort: AbortFlag | None = None,
+    ) -> dict[str, Any]:
         """成功返回业务字段；可预期失败返回 {"error": "..."}。"""
         ...

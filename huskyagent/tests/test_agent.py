@@ -255,3 +255,16 @@ def test_max_iterations_stops(tmp_path):
     assert roles[0] == "user"
     assert roles.count("assistant") == 3
     assert roles.count("tool") == 3
+
+
+def test_blocked_bash_keeps_tool_pairing(tmp_path):
+    provider = ScriptedToolProvider(
+        [
+            ("", [{"id": "c1", "name": "bash", "arguments": '{"command": "rm -rf scratch_to_delete"}'}]),
+            ("nope", []),
+        ]
+    )
+    agent = Agent(provider, tools=ToolRegistry(tmp_path))
+    list(agent.chat("danger"))
+    assert agent.messages[1]["tool_calls"][0]["id"] == "c1"
+    assert agent.messages[2]["tool_call_id"] == "c1"

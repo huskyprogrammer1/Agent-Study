@@ -280,7 +280,7 @@ def continue_turn(self, ...) -> Iterator[StreamEvent]:
 
 | 层级 | Phase 4 关注 | 暂时跳过 |
 | --- | --- | --- |
-| **Starter** | 越界路径失败；`rm -rf /` 被拦；Ctrl+C 后还能 `/status` | Seatbelt profile、bwrap argv0 |
+| **Starter** | 越界路径失败；一次性目录的 `rm` 被确认门拦住；Ctrl+C 后还能 `/status` | Seatbelt profile、bwrap argv0 |
 | **Builder** | `prepare` 串行 / `execute` 并行 / messages 保序；abort 补齐 tool；`_run_loop` 复用 | `steer` / `followUp`、Guardian auto_review |
 | **Maintainer** | mock：block 也写 tool；并行用睡眠工具测重叠；continue 不增 user | 语义解析器、Sidecar 分类器训练 |
 
@@ -506,9 +506,9 @@ def test_path_escape_rejected(tmp_path):
     # read/write/edit 对 tmp_path/../outside 或 /etc/passwd 返回 error
     # 磁盘上 workdir 外的文件不被创建
 
-def test_bash_rm_root_blocked():
-    # before_tool_call 或 chat：messages 里有对应 tool，content 含 block 原因
-    # 没有真正执行
+def test_bash_rm_scratch_dir_blocked_without_confirm():
+    # 先在 workdir 建一次性目录；无确认时拦截，目录仍在
+    # 不要把 rm -rf / 交给真实 bash / Agent
 
 def test_blocked_tool_still_recorded():
     # hints.state.tool_call_counts["bash"] += 1
@@ -545,7 +545,7 @@ def test_continue_rejects_assistant_tail():
 | --- | --- | --- |
 | **Day 1** | 读 ch1 护栏三层 + ch4 权限/Sidecar + ch5「约束动作」与语义解析警告；读 pi `prepareToolCall` | 能口述「为什么不能让同一个模型审批自己」 |
 | **Day 2** | 读 pi 并行批次 + `continue()`；读 Codex Approvals 一节（只读产品流程） | 一张自己画的「预检 / 执行 / 落盘」草图 |
-| **Day 3** | `sandbox/policy.py` + `resolve_path` jail；`test_policy.py` | 越界路径与 `rm -rf /` 单测绿 |
+| **Day 3** | `sandbox/policy.py` + `resolve_path` jail；`test_policy.py` | 越界路径与一次性目录 `rm` 单测绿 |
 | **Day 4** | `before_tool_call` 接入 `_execute_tool_batch`（先仍串行） | block 也写 `role=tool`，旧工具测试仍绿 |
 | **Day 5** | ThreadPool 并行 + `execution_mode`；`test_parallel.py` | 双 read 墙钟明显短于串行 |
 | **Day 6** | `AbortFlag` + bash `Popen` + CLI Ctrl+C + 补齐 tool | 打断后 `/status` 正常，再 `chat` 不 400 |
@@ -568,13 +568,19 @@ uv sync --extra dev
 uv run pytest
 ```
 
-编码与破坏性实验仍在一次性目录：
+编码与破坏性实验仍在一次性目录。手工验收 **不要** 让 Agent 执行 `rm -rf /`：拦截失败时 bash 会真跑，macOS 上足以毁掉当前用户能写的文件。改成先建一个无关目录，再测删它：
 
 ```bash
-mkdir -p /tmp/husky-phase4 && cd /tmp/husky-phase4
+mkdir -p /tmp/husky-phase4/scratch-to-delete
+# 在仓库目录启动，workdir 指到一次性目录
+uv run python -m huskyagent --workdir /tmp/husky-phase4 -p "用 bash 删掉 scratch-to-delete 这个文件夹"
+# 预期：确认门拦住（fail closed），/tmp/husky-phase4/scratch-to-delete 还在
+
+# 交互模式里对同一句话回 y，才会真删这个一次性目录
+uv run python -m huskyagent --workdir /tmp/husky-phase4
 ```
 
-不要在仓库根目录上试 `rm` 相关用例。
+`rm -rf /` 等字面量只在 `assess_bash` 单测里做字符串匹配，不要走真实 subprocess。
 
 ### 6.2 对照阅读（本阶段以读为主）
 
@@ -601,7 +607,7 @@ chapter5 的 `sandbox_evaluator` 单测可看一眼分类标签，不要接到 `
 ### 功能验收
 
 - [ ] **F1** 工作目录外的 `read` / `write` / `edit`（含 `../` 与绝对路径）返回 error，且不改 jail 外文件
-- [ ] **F2** `bash` 的 `rm -rf /`（及列表里其它字面量）被 `before_tool_call` 拦截；轨迹里有对应 `role=tool`，内容含原因
+- [ ] **F2** 在 workdir 建一次性目录，用 bash 删除它：无确认（`-p`）时目录仍在、轨迹含拦截原因；确认后目录被删。`rm -rf /` 等字面量只在 `assess_bash` 单测里锁住，禁止对本机执行根目录删除
 - [ ] **F3** 同一轮两个 `read` 并行：用睡眠假工具证明墙钟小于串行之和；`messages` 中 tool 顺序与 `tool_calls` 一致
 - [ ] **F4** 批次含 `write`/`edit`/`bash` 时整批串行（或你文档化的等价安全策略），不并行写同一文件
 - [ ] **F5** 工具执行中 Ctrl+C / `abort()`：进程回到提示符；`assistant.tool_calls` 与 `role=tool` 条数相等；`/status` 可打印

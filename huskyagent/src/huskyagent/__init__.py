@@ -1,4 +1,4 @@
-"""HuskyAgent Phase 3: ReAct 循环 + 工具 + 上下文工程。"""
+"""HuskyAgent Phase 4: ReAct 循环 + 工具 + 上下文工程 + Harness 加固。"""
 
 from huskyagent.agent import Agent, ChatAgent, DEFAULT_SYSTEM_PROMPT
 from huskyagent.call_log import CallLog

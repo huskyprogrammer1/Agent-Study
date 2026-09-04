@@ -667,7 +667,7 @@ chapter5 的 `sandbox_evaluator` 单测可看一眼分类标签，不要接到 `
 
 ## 十、Phase 4 完成后的下一步
 
-进入 **[DEVELOPMENT_GUIDE.md — Phase 5](./DEVELOPMENT_GUIDE.md#phase-5会话持久化--cli-打磨1-周)**：
+进入 **[chapter5.md](./chapter5.md)**（总指南：[Phase 5](./DEVELOPMENT_GUIDE.md#phase-5会话持久化--cli-打磨1-周)）：
 
 - JSONL 持久化 `self.messages`（压缩后的、含 aborted 的轨迹）
 - `--session-id` 恢复

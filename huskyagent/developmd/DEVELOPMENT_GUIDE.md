@@ -183,7 +183,8 @@ huskyagent/
 │   ├── chapter1.md
 │   ├── chapter2.md
 │   ├── chapter3.md
-│   └── chapter4.md
+│   ├── chapter4.md
+│   └── chapter5.md
 ├── README.md
 ├── pyproject.toml            # 或 package.json（若选 TypeScript）
 ├── .env.example
@@ -383,6 +384,8 @@ LLM 返回 tool_calls
 
 ### Phase 5：会话持久化 + CLI 打磨（1 周）
 
+> 详细任务说明见 **[chapter5.md](./chapter5.md)**（从 Phase 4 代码改什么、JSONL 快照、Turn/Item 对照、验收标准）。
+
 **目标**：跨会话恢复、分支、更好用的 CLI。
 
 **对照阅读**：
@@ -563,6 +566,7 @@ huskyagent/src/huskyagent/
 | Phase 2 专项 | [chapter2.md](./chapter2.md) |
 | Phase 3 专项 | [chapter3.md](./chapter3.md) |
 | Phase 4 专项 | [chapter4.md](./chapter4.md) |
+| Phase 5 专项 | [chapter5.md](./chapter5.md) |
 | 学习建议 | `ai-agent-book/docs/zh-CN/LEARNING.md` |
 | 第 1 章实验 | `ai-agent-book/chapter1/context/` |
 | Coding Agent 参考实现 | `ai-agent-book/chapter5/coding-agent/` |
@@ -573,4 +577,4 @@ huskyagent/src/huskyagent/
 
 ---
 
-*最后更新：2026-09-03 · 随 HuskyAgent 开发进度可回改本文档*
+*最后更新：2026-09-04 · 随 HuskyAgent 开发进度可回改本文档*

@@ -32,6 +32,18 @@ ABORTED_ERROR = "Operation aborted"
 
 BeforeToolCallHook = Callable[[BeforeToolCall], GateResult | None]
 AfterToolCallHook = Callable[[AfterToolCall], ToolResult | None]
+MessagesChangedHook = Callable[[list[Message]], None]
+
+
+def counts_from_messages(messages: list[Message]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for message in messages:
+        if message.get("role") != "assistant":
+            continue
+        for call in message.get("tool_calls") or []:
+            name = call["name"]
+            counts[name] = counts.get(name, 0) + 1
+    return counts
 
 
 def load_system_prompt() -> str:
@@ -103,6 +115,7 @@ class Agent:
         before_tool_call: BeforeToolCallHook | None = default_before_tool_call,
         after_tool_call: AfterToolCallHook | None = None,
         tool_execution: Literal["parallel", "sequential"] = "parallel",
+        on_messages_changed: MessagesChangedHook | None = None,
     ) -> None:
         self.provider = provider
         self.system_prompt = DEFAULT_SYSTEM_PROMPT if system_prompt is None else system_prompt
@@ -127,6 +140,8 @@ class Agent:
         self.before_tool_call = before_tool_call
         self.after_tool_call = after_tool_call
         self.tool_execution = tool_execution
+        self.on_messages_changed = on_messages_changed
+        self.session_label: str | None = None
         self._abort = AbortFlag()
 
     def abort(self) -> None:
@@ -138,6 +153,7 @@ class Agent:
         compacted = self.compactor.maybe_compact(source)
         if compacted is not source:
             self.messages[:] = _canonical_messages(compacted)
+            self._commit_messages()
         return self.hints.attach(self.messages)
 
     def context(self) -> list[dict]:
@@ -150,11 +166,15 @@ class Agent:
     def status_text(self) -> str:
         tokens = self.compactor.estimate_tokens(self.messages)
         threshold = self.compactor.threshold
+        turns = sum(1 for message in self.messages if message.get("role") == "user")
         lines = [
             f"workdir: {self.hints.state.workdir}",
             f"approx_tokens: {tokens} / {self.compactor.max_tokens} (trigger {threshold})",
             f"over_threshold: {tokens >= threshold}",
+            f"turns: {turns}",
         ]
+        if self.session_label is not None:
+            lines.insert(0, f"session: {self.session_label}")
         counts = self.hints.state.tool_call_counts
         if counts:
             lines.append("tools:")
@@ -166,7 +186,29 @@ class Agent:
 
     def chat(self, user_input: str, max_iterations: int | None = None) -> Iterator[StreamEvent]:
         self.messages.append(user_message(user_input))
+        self._commit_messages()
         yield from self._run_loop(max_iterations)
+
+    def restore(self, messages: list[Message]) -> None:
+        self.messages = _canonical_messages(messages)
+        self._repair_unpaired_tools()
+        self.hints.state.tool_call_counts = counts_from_messages(self.messages)
+        self._abort.clear()
+        self._commit_messages()
+
+    def _commit_messages(self) -> None:
+        if self.on_messages_changed is not None:
+            self.on_messages_changed(_canonical_messages(self.messages))
+
+    def _repair_unpaired_tools(self) -> None:
+        have = {message.get("tool_call_id") for message in self.messages if message.get("role") == "tool"}
+        for message in list(self.messages):
+            if message.get("role") != "assistant":
+                continue
+            for call in message.get("tool_calls") or []:
+                if call["id"] not in have:
+                    self.messages.append(tool_message(call["id"], _result_text(_aborted_result())))
+                    have.add(call["id"])
 
     def continue_turn(self, max_iterations: int | None = None) -> Iterator[StreamEvent]:
         if not self.messages:
@@ -246,6 +288,7 @@ class Agent:
                 return
 
             self.messages.append(assistant_message(full_content, tool_calls=tool_calls or None))
+            self._commit_messages()
             if not tool_calls:
                 return
 
@@ -363,6 +406,7 @@ class Agent:
     def _commit_result(self, call: ToolCall, result: ToolResult) -> ToolResult:
         self.hints.state.record(call["name"])
         self.messages.append(tool_message(call["id"], _result_text(result)))
+        self._commit_messages()
         return result
 
     def _fill_unpaired_tool_results(self, tool_calls: list[ToolCall]) -> None:
@@ -419,6 +463,7 @@ class Agent:
         self.messages.clear()
         self.hints.reset()
         self._abort.clear()
+        self._commit_messages()
 
 
 ChatAgent = Agent

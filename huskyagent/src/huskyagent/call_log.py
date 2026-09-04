@@ -7,16 +7,8 @@ from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
-from uuid import uuid4
 
-
-def format_session_id(moment: datetime | None = None) -> str:
-    now = moment or datetime.now()
-    return (
-        f"{now.year}{now.month:02d}{now.day:02d}-"
-        f"{now.hour:02d}{now.minute:02d}{now.second:02d}-"
-        f"{uuid4().hex[:8]}"
-    )
+from huskyagent.session.ids import format_session_id
 
 
 class CallLog:
